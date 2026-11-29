@@ -9,7 +9,8 @@ empty例子移植到本地：   （绝对路径）
     。魔法棒  -- user  --  before build\rebuild  --  修改为.syscfg.bat的绝对路径
        cmd.exe /C "D:\ti\mspm0_sdk_2_05_01_00\tools\keil\syscfg.bat '$P' empty.syscfg"
 
-    。魔法棒  -- linker  --  misc controls --  把路径 修改为.a文件的绝对路径
+    。魔法棒  -- linker  --  misc controls --  把路径 修改为.a文件的绝对路径  （注意： 要删除下面，才能在工程里面直接加入.a）
+       删除或修改下面：
        D:\ti\mspm0_sdk_2_05_01_00\source\ti\driverlib\lib\keil\m0p\mspm0g1x0x_g3x0x\driverlib.a   //这一步可省略，可在下面第8步直接加入.a文件到工程里面
 
     。魔法棒  --  c/c++  --  在includ处  ，把相对路径修改成绝对路径如下：
