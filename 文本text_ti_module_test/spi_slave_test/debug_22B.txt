@@ -1,0 +1,50 @@
+
+***1------------------------------
+
+ 
+
+-----------------------------end1
+
+
+static const DL_SPI_Config gSPI_0_config = {
+    .mode        = DL_SPI_MODE_PERIPHERAL,                                          //0<<2
+    .frameFormat = DL_SPI_FRAME_FORMAT_MOTO4_POL0_PHA0,          //0<<8 |  00<<9 |  01<<5
+    .parity      = DL_SPI_PARITY_NONE,                                                  //0<<8 |  0<<5
+    .dataSize    = DL_SPI_DATA_SIZE_8,                                                  //7<<00000
+    .bitOrder    = DL_SPI_BIT_ORDER_MSB_FIRST,                                    //1<<4
+    .chipSelectPin = DL_SPI_CHIP_SELECT_0,                                          //0<<12
+};
+
+static const DL_SPI_ClockConfig gSPI_0_clockConfig = {
+    .clockSel    = DL_SPI_CLOCK_BUSCLK,                           //1<<3
+    .divideRatio = DL_SPI_CLOCK_DIVIDE_RATIO_1              //0<<000
+};
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+     
