@@ -1,0 +1,81 @@
+
+
+
+
+
+===================================== watchdog 初始化 =================================================
+
+
+
+ main
+
+
+   //外设初始化
+   SYSCFG_DL_init().
+
+   //设置RSTCTL, 复位wwdt
+   //DL_WWDT_reset(WWDT0_INST);
+     wwdt->GPRCM.RSTCTL = 0xB1 << 24 | 1<<1 | 1<<0;
+ 
+   //设置PWREN, 使能wwdt的电源
+   //DL_WWDT_enablePower(WWDT0_INST);
+     wwdt->GPRCM.PWREN = 0x26 << 24 | | 1<<0;
+
+
+    //设置WWDTCTL0， 4分频(即计数1次为1/8192秒)，看门狗门槛值2^12(即4096, 500ms)，在休眠时看门狗继续工作，window0关闭窗口window， window1关闭窗口window
+    //DL_WWDT_initWatchdogMode( WWDT0_INST, DL_WWDT_CLOCK_DIVIDE_4, DL_WWDT_TIMER_PERIOD_12_BITS, DL_WWDT_RUN_IN_SLEEP, DL_WWDT_WINDOW_PERIOD_0, DL_WWDT_WINDOW_PERIOD_0);
+      wwdt->WWDTCTL0 = 0xc9<<24 |  011<<0 | 0b100<<4 |  0<<17 | 0<<8 | 0<<8<< 4 ;
+
+
+    //设置WWDTCTL1, window0为活动窗口
+    //DL_WWDT_setActiveWindow(WWDT0_INST, DL_WWDT_WINDOW0);
+      wwdt->WWDTCTL1 =  0xbe << 24 | | 0<<0;
+
+
+
+
+===================================== watchdog 喂狗和故意复位 =================================================
+
+
+
+
+ main 
+ 
+    
+    delay_ms(100);    
+    
+    iputs1("start\r\n");
+    
+    
+    while (1) 
+   
+        static uint32_t imaincount =0;
+        
+        if(imaincount++>30)   //3s reset ， 故意每3秒复位一次
+        
+            imaincount=0;
+            delay_ms(1000);
+       
+        
+        DL_WWDT_restart(WWDT0_INST);    //喂狗
+        
+        delay_ms(100);
+        
+        sprintf(txBuf, "tst %d\r\n", 100);
+        iputs1(txBuf); 
+        
+ 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
