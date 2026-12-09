@@ -1,0 +1,33 @@
+
+
+
+
+Hi Mi,
+
+Are you able to connect to the CS_DAP_0 core after starting a project-less debug session? If so, can you run the MSPM0_Mailbox_FactoryReset_Manual script and follow the prompts in the GEL Output Console? This should unlock the device again.
+
+If that does not work, try the MSPM0_DeviceDiagnosticRead script and view the output in the GEL Output Console.
+
+If the device is unable to connect to the DAP, try again with the following procedure:
+
+Hold NRST low
+Remove power
+Reconnect power
+Start projectless debug session
+Attempt to connect to DAP core
+Release NRST
+Attempt to run the script again
+If the device can connect to the DAP core, but the Device Diagnostic Read returns a code 0f 0x36, the device is not recoverable. Additionally, if you are still unable to connect to the DAP, the device is also no longer recoverable.
+
+
+------------
+
+
+. 利用 CCS 的 Factory Reset 脚本（比 UniFlash 更底层）
+之前 UniFlash 的 BSL 方式失败了，可以换 CCS 的调试接口直连方式。
+
+在 CCS 里新建一个 Project-less debug session（无工程调试会话），目标选 MSPM0G3507，连接选 XDS110。
+
+连接时，如果提示无法连接，可以在脚本控制台（Scripting Console）里运行 MSPM0_Mailbox_FactoryReset_Manual 脚本，或者按照 GEL 控制台的提示操作。这个方式绕过了 BSL 的 UART 握手，直接通过 SWD 给芯片发恢复指令，对“复位循环”中的芯片往往更有效。
+
+
