@@ -90,6 +90,78 @@
 
 
 
+===================最新，不开capture中断==============================
+
+
+            while (1)   
+            {           
+               if(flg_timer1==1)
+               {
+                  flg_timer1=0;
+                  //DL_GPIO_togglePins(USER_PORT, USER_PIN_2_PIN);  
+
+                  ispiresetcount++;  
+                  //istartadccount++;         
+               }   
+               
+               //spi0 timeout
+               if(ispiresetcount>=5)   // 5* 100= 500ms
+               {
+                  ispiresetcount=0;
+                  //iputs1("run...\r\n");   
+                  
+                  SPI0_reset();
+               }                       
+                 
+               if( flg_capture_sync==1) 
+               {
+                  flg_capture_sync = 0;
+
+                  //if(flgcapture_cc0_dw==1)
+                  {
+                    flgcapture_cc0_dw=0;
+                    sprintf(txBuf, "CC %d\r\n", icaptureval);
+                    iputs1(txBuf);  
+                  }  
+                 
+               }  
+                        
+            }     
+            
+          ------ 在spi中断中取得flg ------
+            
+         void SPI_0_INST_IRQHandler(void)
+         {
+            switch (DL_SPI_getPendingInterrupt(SPI_0_INST)) 
+            {
+               case DL_SPI_IIDX_RX:
+
+                  isynchdata = DL_SPI_receiveData8(SPI_0_INST);
+                  //DL_SPI_transmitData8(SPI_0_INST, 0xf2);
+                  
+                  ispiresetcount=0;
+
+                  if(isynchdata==0x53)
+                  {
+                     flg_capture_sync=1;
+                     
+                     icaptureval = CAPTURE_0_INST->COUNTERREGS.CC_01[0];   //k
+                     
+                     //start tima0
+                     START_TIMER_CYCLE();        
+                  }
+
+                  flg_spi=1;
+
+                  break;
+                  
+               default:
+                  break;
+            }
+         }
+
+
+
 
 
 
