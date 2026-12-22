@@ -28,19 +28,16 @@
         //gCmdStatus = DL_FlashCTL_executeCommandFromRAM(FLASHCTL);    
            FLASHCTL->GEN.CMDEXEC = FLASHCTL_CMDEXEC_VAL_EXECUTE;     //1<<0  
           
+           //轮询 Flash 控制器的命令状态寄存器 STATCMD，直到当前命令进入明确的“完成且成功”或“完成且失败”状态
            do { gCmdStatus = FLASHCTL->GEN.STATCMD &
                  (FLASHCTL_STATCMD_CMDDONE_MASK | FLASHCTL_STATCMD_CMDPASS_MASK |
                  FLASHCTL_STATCMD_CMDINPROGRESS_MASK | FLASHCTL_STATCMD_CMDPASS_STATFAIL);
                       
-           } while ((DL_FLASHCTL_COMMAND_STATUS) gCmdStatus != (DL_FLASHCTL_COMMAND_STATUS_PASSED) &&
-                   (DL_FLASHCTL_COMMAND_STATUS) gCmdStatus != (DL_FLASHCTL_COMMAND_STATUS_FAILED));  
+           } while ( gCmdStatus != (DL_FLASHCTL_COMMAND_STATUS_PASSED) &&
+                       gCmdStatus != (DL_FLASHCTL_COMMAND_STATUS_FAILED));  
         
     if (gCmdStatus != DL_FLASHCTL_COMMAND_STATUS_PASSED)   //no
         return 1;
-
-
-   //----------------- 先擦除0x00001000位置的1个扇区，即1024字节 -----end---------------
-
 
 
    //------02----------- 校验0x00001000处第一个flash word（64bit）的bank ------空白--------------
@@ -56,21 +53,17 @@
        //DL_FlashCTL_executeCommandFromRAM(flashctl);
        FLASHCTL->GEN.CMDEXEC = FLASHCTL_CMDEXEC_VAL_EXECUTE;     //1<<0  
 
+        //轮询 Flash 控制器的命令状态寄存器 STATCMD，直到当前命令进入明确的“完成且成功”或“完成且失败”状态
        do { gCmdStatus = FLASHCTL->GEN.STATCMD &
             (FLASHCTL_STATCMD_CMDDONE_MASK | FLASHCTL_STATCMD_CMDPASS_MASK |
              FLASHCTL_STATCMD_CMDINPROGRESS_MASK | FLASHCTL_STATCMD_CMDPASS_STATFAIL);
              
-       } while ((DL_FLASHCTL_COMMAND_STATUS) gCmdStatus != (DL_FLASHCTL_COMMAND_STATUS_PASSED) &&
-               (DL_FLASHCTL_COMMAND_STATUS) gCmdStatus != (DL_FLASHCTL_COMMAND_STATUS_FAILED));       
-
+       } while (  gCmdStatus != (DL_FLASHCTL_COMMAND_STATUS_PASSED) &&
+                    gCmdStatus != (DL_FLASHCTL_COMMAND_STATUS_FAILED));       
 
    if (gCmdStatus != DL_FLASHCTL_COMMAND_STATUS_PASSED)   //no， 刚擦除了flash，这里应该pass blank
          return 1;       
   
-
-   //----------------- 校验0x00001000处第一个flash word（64bit）的bank -----end---------------
-
-
 
    //-------03---------- 写入0x00001000处第一个flash word（64bit） --------------------
 
@@ -93,21 +86,18 @@
       //DL_FlashCTL_executeCommandFromRAM(flashctl);
          FLASHCTL->GEN.CMDEXEC = FLASHCTL_CMDEXEC_VAL_EXECUTE;     //1<<0        
             
-         do { gCmdStatus = FLASHCTL->GEN.STATCMD &
-             (FLASHCTL_STATCMD_CMDDONE_MASK | FLASHCTL_STATCMD_CMDPASS_MASK |
+        //轮询 Flash 控制器的命令状态寄存器 STATCMD，直到当前命令进入明确的“完成且成功”或“完成且失败”状态
+       do { gCmdStatus = FLASHCTL->GEN.STATCMD &
+            (FLASHCTL_STATCMD_CMDDONE_MASK | FLASHCTL_STATCMD_CMDPASS_MASK |
              FLASHCTL_STATCMD_CMDINPROGRESS_MASK | FLASHCTL_STATCMD_CMDPASS_STATFAIL);
-                   
-         } while ((DL_FLASHCTL_COMMAND_STATUS) gCmdStatus != (DL_FLASHCTL_COMMAND_STATUS_PASSED) &&
-                (DL_FLASHCTL_COMMAND_STATUS) gCmdStatus != (DL_FLASHCTL_COMMAND_STATUS_FAILED));           
+             
+       } while (  gCmdStatus != (DL_FLASHCTL_COMMAND_STATUS_PASSED) &&
+                    gCmdStatus != (DL_FLASHCTL_COMMAND_STATUS_FAILED));         
          
    if (gCmdStatus == DL_FLASHCTL_COMMAND_STATUS_FAILED)   //no
       return 1; 
  
- 
-   //----------------- 写入0x00001000处第一个flash word（64bit） ---end-----------------
-
-
-   
+    
    //------04----------- 校验0x00001000处第一个flash word（64bit）的bank ------有数据--------------
  
    //设置CMDTYPE， 校验该地址处第一个flash word（64bit）的bank
@@ -120,12 +110,13 @@
       //DL_FlashCTL_executeCommandFromRAM(flashctl);
           FLASHCTL->GEN.CMDEXEC = FLASHCTL_CMDEXEC_VAL_EXECUTE;     //1<<0  
        
-          do { gCmdStatus = FLASHCTL->GEN.STATCMD &
-               (FLASHCTL_STATCMD_CMDDONE_MASK | FLASHCTL_STATCMD_CMDPASS_MASK |
-               FLASHCTL_STATCMD_CMDINPROGRESS_MASK | FLASHCTL_STATCMD_CMDPASS_STATFAIL);
-                   
-          } while ((DL_FLASHCTL_COMMAND_STATUS) gCmdStatus != (DL_FLASHCTL_COMMAND_STATUS_PASSED) &&
-                  (DL_FLASHCTL_COMMAND_STATUS) gCmdStatus != (DL_FLASHCTL_COMMAND_STATUS_FAILED));        
+         //轮询 Flash 控制器的命令状态寄存器 STATCMD，直到当前命令进入明确的“完成且成功”或“完成且失败”状态
+        do { gCmdStatus = FLASHCTL->GEN.STATCMD &
+              (FLASHCTL_STATCMD_CMDDONE_MASK | FLASHCTL_STATCMD_CMDPASS_MASK |
+              FLASHCTL_STATCMD_CMDINPROGRESS_MASK | FLASHCTL_STATCMD_CMDPASS_STATFAIL);
+             
+        } while (  gCmdStatus != (DL_FLASHCTL_COMMAND_STATUS_PASSED) &&
+                     gCmdStatus != (DL_FLASHCTL_COMMAND_STATUS_FAILED));        
           
          
    if (gCmdStatus == DL_FLASHCTL_COMMAND_STATUS_FAILED)   //yes，刚写了数据，这里应该 no pass blank
