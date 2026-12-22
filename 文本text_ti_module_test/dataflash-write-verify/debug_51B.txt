@@ -1,0 +1,28 @@
+uint8_t flash_val = *(uint8_t *)0x0001F000;   //直接读取dataflash
+
+
+***1------------------------------
+
+
+-----------------------------end1
+
+
+1. **链接脚本锁定**：把这 4 KB 单独划一块内存区域，不让编译器 / 链接器放程序代码、常量进去；不然烧录固件时直接覆盖掉你的参数
+
+2. **地址对齐 + 遵守 Flash 硬件规则**
+   - 擦除：最小单位是 1 扇区（1 KB）
+   - 编程：最小是 1 flash word（8 字节，带 ECC）
+   - 开启 ECC 的前提下，写操作要匹配前面 `CMDTYPE`、`CMDBYTEN` 的掩码规则
+
+3. **保护配置**：留意 Flash 保护寄存器（PROT），不要把这片区域上锁；必要时做好防误擦写
+
+4. 最后8个字节，0x1FFF8‑0x1FFFF 不要访问、不要擦写，会触发`FLASHDED` ECC 检测异常故障
+
+5. Utilities → Settings → Flash Download --   选 Erase Sectors  
+
+
+
+#define DATAFLASH_BASE_ADDRESS  (0x0001F000)
+
+
+
