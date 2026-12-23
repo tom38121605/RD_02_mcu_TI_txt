@@ -5,6 +5,110 @@
 
 
 
+ main
+
+
+   //外设初始化
+   SYSCFG_DL_init().
+
+
+   //------01----------- 先擦除0x00001000位置的1个扇区，即1024字节 --------------------
+
+    //设置CMDCTL, 解锁dataflash的addr处的一个扇区  (忽略细节)
+    DL_FlashCTL_unprotectSector( FLASHCTL, MAIN_BASE_ADDRESS, DL_FLASHCTL_REGION_SELECT_MAIN); //0001<<9
+
+    //设置CMDTYPE, 先擦除0x00001000位置的1个扇区，即1024字节
+    gCmdStatus = DL_FlashCTL_eraseMemoryFromRAM( FLASHCTL, MAIN_BASE_ADDRESS, DL_FLASHCTL_COMMAND_SIZE_SECTOR); // 100<<4
+
+        FLASHCTL->GEN.CMDTYPE =  DL_FLASHCTL_COMMAND_SIZE_SECTOR | DL_FLASHCTL_COMMAND_TYPE_ERASE;     // 100<<4 | 010<<0，作用空间 sector，擦除
+        FLASHCTL->GEN.CMDADDR = 0x00001000;                                                                                                         //指令操作的起始地址
+
+        FLASHCTL->GEN.CMDEXEC = FLASHCTL_CMDEXEC_VAL_EXECUTE;                                                                         // 1<<0  ， 执行上面的指令
+          
+        //轮询 Flash 控制器的命令状态寄存器 STATCMD，直到当前命令进入明确的“完成且成功”或“完成且失败”状态
+        do { gCmdStatus = FLASHCTL->GEN.STATCMD &
+              (FLASHCTL_STATCMD_CMDDONE_MASK | FLASHCTL_STATCMD_CMDPASS_MASK |
+              FLASHCTL_STATCMD_CMDINPROGRESS_MASK | FLASHCTL_STATCMD_CMDPASS_STATFAIL);
+                   
+        } while ( gCmdStatus != (DL_FLASHCTL_COMMAND_STATUS_PASSED) &&
+                    gCmdStatus != (DL_FLASHCTL_COMMAND_STATUS_FAILED));  
+
+     //检查flashdata指令是否成功      
+    if (gCmdStatus != DL_FLASHCTL_COMMAND_STATUS_PASSED)   //no
+        return 1;
+
+
+ 
+   //-------02---------- 写入0x00001000处第一个字节（8bit） --------------------
+
+    //设置CMDCTL, 解锁dataflash的addr处的一个扇区  (忽略细节)
+   DL_FlashCTL_unprotectSector( FLASHCTL, MAIN_BASE_ADDRESS, DL_FLASHCTL_REGION_SELECT_MAIN);
+
+   // 写入0x00001000处第一个字节
+   //gCmdStatus = DL_FlashCTL_programMemoryFromRAM8WithECCGenerated( FLASHCTL, MAIN_BASE_ADDRESS, &gData8);
+
+        //DL_FlashCTL_programMemory8Config( flashctl, address, DL_FLASHCTL_PROGRAM_8_WITH_ECC, data);
+
+            //DL_FlashCTL_programMemoryConfig(flashctl, address, cmd); 
+                 flashctl->GEN.CMDTYPE = DL_FLASHCTL_COMMAND_SIZE_ONE_WORD | DL_FLASHCTL_COMMAND_TYPE_PROGRAM;    //000<<4 | 001<<0 ， 作用空间 flashword， 写入
+                 flashctl->GEN.CMDBYTEN = cmd;                                   //0x00000101， 使能（1个字节数据 + 1字节 ECC，共 2 字节）的编程字节
+                 FLASHCTL->GEN.CMDADDR = 0x00001000;                   //指令操作的起始地址
+
+             flashctl->GEN.CMDDATA0 = *data;                                    //gData8
+
+        FLASHCTL->GEN.CMDEXEC = FLASHCTL_CMDEXEC_VAL_EXECUTE;             // 1<<0  ， 执行上面的指令
+          
+        //轮询 Flash 控制器的命令状态寄存器 STATCMD，直到当前命令进入明确的“完成且成功”或“完成且失败”状态
+        do { gCmdStatus = FLASHCTL->GEN.STATCMD &
+              (FLASHCTL_STATCMD_CMDDONE_MASK | FLASHCTL_STATCMD_CMDPASS_MASK |
+              FLASHCTL_STATCMD_CMDINPROGRESS_MASK | FLASHCTL_STATCMD_CMDPASS_STATFAIL);
+                   
+        } while ( gCmdStatus != (DL_FLASHCTL_COMMAND_STATUS_PASSED) &&
+                    gCmdStatus != (DL_FLASHCTL_COMMAND_STATUS_FAILED));  
+
+    //检查flashdata指令是否成功
+   if (gCmdStatus != DL_FLASHCTL_COMMAND_STATUS_PASSED)   //no
+      return 1;
+        
+
+   //-------03---------- 读取0x00001000处第一个字节（8bit） --------------------
+
+   // 读取校验0x00001000处第一个字节
+   //gCmdStatus = DL_FlashCTL_readVerifyFromRAM8WithECCGenerated( FLASHCTL, MAIN_BASE_ADDRESS, &gData8);
+
+         //DL_FlashCTL_readVerify8Config( flashctl, address, DL_FLASHCTL_READ_VERIFY_8_WITH_ECC, data);
+
+             //DL_FlashCTL_readVerifyConfig(flashctl, address, cmd);
+               flashctl->GEN.CMDTYPE =  DL_FLASHCTL_COMMAND_SIZE_ONE_WORD | DL_FLASHCTL_COMMAND_TYPE_READ_VERIFY;     //000<<4 | 003<<0 ， 作用空间 flashword， 读取校验
+               flashctl->GEN.CMDBYTEN = cmd;                                  //0x00000101， ， 使能（1个字节数据 + 1字节 ECC，共 2 字节）的编程字节
+
+               FLASHCTL->GEN.CMDADDR = 0x00001000;                   //指令操作的起始地址
+
+             flashctl->GEN.CMDDATA0 = *data;     //gData8
+ 
+        FLASHCTL->GEN.CMDEXEC = FLASHCTL_CMDEXEC_VAL_EXECUTE;             // 1<<0  ， 执行上面的指令
+          
+        //轮询 Flash 控制器的命令状态寄存器 STATCMD，直到当前命令进入明确的“完成且成功”或“完成且失败”状态
+        do { gCmdStatus = FLASHCTL->GEN.STATCMD &
+              (FLASHCTL_STATCMD_CMDDONE_MASK | FLASHCTL_STATCMD_CMDPASS_MASK |
+              FLASHCTL_STATCMD_CMDINPROGRESS_MASK | FLASHCTL_STATCMD_CMDPASS_STATFAIL);
+                   
+        } while ( gCmdStatus != (DL_FLASHCTL_COMMAND_STATUS_PASSED) &&
+                    gCmdStatus != (DL_FLASHCTL_COMMAND_STATUS_FAILED));  
+
+   //检查flashdata指令是否成功
+   if (gCmdStatus != DL_FLASHCTL_COMMAND_STATUS_PASSED)   //no
+      return 1;
+        
+
+
+
+
+
+
+
+
+
 
 
 
