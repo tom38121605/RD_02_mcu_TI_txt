@@ -103,180 +103,22 @@
 
 
 
+   //-------04---------- 写入0x00001000处第2，3字节（16bit） --------------------
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-===============================================参考======================================================
-
-
-
-
-
-
-
-
-
-
-
-
-1. 擦除 1个扇区
-2. 校验 64字节的空白blank
-3. 写入64字节 + 自动1个字节ECC
-4. 校验 64字节的空白blank
-
-
-
- main
-
-
-   //外设初始化
-   SYSCFG_DL_init().
-
-
-   //------01----------- 先擦除0x00001000位置的1个扇区，即1024字节 --------------------
-
-    //设置CMDCTL, 解锁dataflash的main区  (忽略细节)
-    DL_FlashCTL_unprotectSector( FLASHCTL, MAIN_BASE_ADDRESS, DL_FLASHCTL_REGION_SELECT_MAIN); //0001<<9
-        
-    //设置CMDTYPE, 先擦除0x00001000位置的1个扇区，即1024字节
-    //gCmdStatus = DL_FlashCTL_eraseMemoryFromRAM( FLASHCTL, MAIN_BASE_ADDRESS, DL_FLASHCTL1._COMMAND_SIZE_SECTOR); // 100<<4
-
-        FLASHCTL->GEN.CMDTYPE =  DL_FLASHCTL_COMMAND_SIZE_SECTOR | DL_FLASHCTL_COMMAND_TYPE_ERASE;  //100<<4 | 010<<0， 一个扇区，擦除
-
-        //DL_FlashCTL_setCommandAddress(FLASHCTL, MAIN_BASE_ADDRESS);
-           FLASHCTL->GEN.CMDADDR = 0x00001000;
-
-        //gCmdStatus = DL_FlashCTL_executeCommandFromRAM(FLASHCTL);    
-           FLASHCTL->GEN.CMDEXEC = FLASHCTL_CMDEXEC_VAL_EXECUTE;     //1<<0  
-          
-           do { gCmdStatus = FLASHCTL->GEN.STATCMD &
-                 (FLASHCTL_STATCMD_CMDDONE_MASK | FLASHCTL_STATCMD_CMDPASS_MASK |
-                 FLASHCTL_STATCMD_CMDINPROGRESS_MASK | FLASHCTL_STATCMD_CMDPASS_STATFAIL);
-                      
-           } while ((DL_FLASHCTL_COMMAND_STATUS) gCmdStatus != (DL_FLASHCTL_COMMAND_STATUS_PASSED) &&
-                   (DL_FLASHCTL_COMMAND_STATUS) gCmdStatus != (DL_FLASHCTL_COMMAND_STATUS_FAILED));  
-        
-    if (gCmdStatus != DL_FLASHCTL_COMMAND_STATUS_PASSED)   //no
-        return 1;
-
-
-   //----------------- 先擦除0x00001000位置的1个扇区，即1024字节 -----end---------------
-
-
-
-   //------02----------- 校验0x00001000处第一个flash word（64bit）的bank ------空白--------------
-  
-   //设置CMDTYPE， 校验该地址处第一个flash word（64bit）的bank
-   //gCmdStatus =   DL_FlashCTL_blankVerifyFromRAM(FLASHCTL, MAIN_BASE_ADDRESS);
-
-       FLASHCTL->GEN.CMDTYPE = DL_FLASHCTL_COMMAND_SIZE_ONE_WORD | DL_FLASHCTL_COMMAND_TYPE_BLANK_VERIFY;   //000<<4 | 110<<0 
-
-       //DL_FlashCTL_setCommandAddress(flashctl, address);
-        FLASHCTL->GEN.CMDADDR = 0x00001000;
-
-       //DL_FlashCTL_executeCommandFromRAM(flashctl);
-       FLASHCTL->GEN.CMDEXEC = FLASHCTL_CMDEXEC_VAL_EXECUTE;     //1<<0  
-
-       do { gCmdStatus = FLASHCTL->GEN.STATCMD &
-            (FLASHCTL_STATCMD_CMDDONE_MASK | FLASHCTL_STATCMD_CMDPASS_MASK |
-             FLASHCTL_STATCMD_CMDINPROGRESS_MASK | FLASHCTL_STATCMD_CMDPASS_STATFAIL);
-             
-       } while ((DL_FLASHCTL_COMMAND_STATUS) gCmdStatus != (DL_FLASHCTL_COMMAND_STATUS_PASSED) &&
-               (DL_FLASHCTL_COMMAND_STATUS) gCmdStatus != (DL_FLASHCTL_COMMAND_STATUS_FAILED));       
-
-
-   if (gCmdStatus != DL_FLASHCTL_COMMAND_STATUS_PASSED)   //no， 刚擦除了flash，这里应该pass blank
-         return 1;       
-  
-
-   //----------------- 校验0x00001000处第一个flash word（64bit）的bank -----end---------------
-
-
-
-   //-------03---------- 写入0x00001000处第一个flash word（64bit） --------------------
-
-   //设置CMDCTL,  解锁dataflash的main区  (忽略细节)
+   //设置CMDCTL, 解锁dataflash的addr处的一个扇区  (忽略细节)
    DL_FlashCTL_unprotectSector( FLASHCTL, MAIN_BASE_ADDRESS, DL_FLASHCTL_REGION_SELECT_MAIN);
 
-   //写入0x00001000处第一个flash word（64bit）. 使能硬件自动ECC  
-   //gCmdStatus = DL_FlashCTL_programMemoryFromRAM64WithECCGenerated( FLASHCTL, MAIN_BASE_ADDRESS, &gDataArray64[0]);
-    
-      //DL_FlashCTL_programMemory64Config(  flashctl, address, DL_FLASHCTL_PROGRAM_64_WITH_ECC, data);  //0x000001FF
+   gCmdStatus = DL_FlashCTL_programMemoryFromRAM16WithECCGenerated( FLASHCTL, (MAIN_BASE_ADDRESS + 8), &gData16);
 
-          //DL_FlashCTL_programMemoryConfig(flashctl, address, cmd);   //0x000001FF
-             FLASHCTL->GEN.CMDTYPE = DL_FLASHCTL_COMMAND_SIZE_ONE_WORD | DL_FLASHCTL_COMMAND_TYPE_PROGRAM;  //000<<4 | 001<<0
-             FLASHCTL->GEN.CMDBYTEN = DL_FLASHCTL_COMMAND_TYPE_PROGRAM;     //0x000001FF，使能（8字节数据 + 1字节 ECC，共 9 字节）的编程字节
-             FLASHCTL->GEN.CMDADDR = 0x00001000;
-
-          FLASHCTL->GEN.CMDDATA0 = *gDataArray64;
-          FLASHCTL->GEN.CMDDATA1 = *(gDataArray64 + 1);
-
-      //DL_FlashCTL_executeCommandFromRAM(flashctl);
-         FLASHCTL->GEN.CMDEXEC = FLASHCTL_CMDEXEC_VAL_EXECUTE;     //1<<0        
-            
-         do { gCmdStatus = FLASHCTL->GEN.STATCMD &
-             (FLASHCTL_STATCMD_CMDDONE_MASK | FLASHCTL_STATCMD_CMDPASS_MASK |
-             FLASHCTL_STATCMD_CMDINPROGRESS_MASK | FLASHCTL_STATCMD_CMDPASS_STATFAIL);
-                   
-         } while ((DL_FLASHCTL_COMMAND_STATUS) gCmdStatus != (DL_FLASHCTL_COMMAND_STATUS_PASSED) &&
-                (DL_FLASHCTL_COMMAND_STATUS) gCmdStatus != (DL_FLASHCTL_COMMAND_STATUS_FAILED));           
-         
-   if (gCmdStatus == DL_FLASHCTL_COMMAND_STATUS_FAILED)   //no
-      return 1; 
- 
- 
-   //----------------- 写入0x00001000处第一个flash word（64bit） ---end-----------------
+   if (gCmdStatus != DL_FLASHCTL_COMMAND_STATUS_PASSED)   //no
+      return 1;
+      
 
 
-   
-   //------04----------- 校验0x00001000处第一个flash word（64bit）的bank ------有数据--------------
- 
-   //设置CMDTYPE， 校验该地址处第一个flash word（64bit）的bank
-   //gCmdStatus = DL_FlashCTL_blankVerifyFromRAM(FLASHCTL, MAIN_BASE_ADDRESS);   
-       FLASHCTL->GEN.CMDTYPE = DL_FLASHCTL_COMMAND_SIZE_ONE_WORD | DL_FLASHCTL_COMMAND_TYPE_BLANK_VERIFY;   //000<<4 | 110<<0 
 
-       //DL_FlashCTL_setCommandAddress(flashctl, address);
-          FLASHCTL->GEN.CMDADDR = 0x00001000;
-       
-      //DL_FlashCTL_executeCommandFromRAM(flashctl);
-          FLASHCTL->GEN.CMDEXEC = FLASHCTL_CMDEXEC_VAL_EXECUTE;     //1<<0  
-       
-          do { gCmdStatus = FLASHCTL->GEN.STATCMD &
-               (FLASHCTL_STATCMD_CMDDONE_MASK | FLASHCTL_STATCMD_CMDPASS_MASK |
-               FLASHCTL_STATCMD_CMDINPROGRESS_MASK | FLASHCTL_STATCMD_CMDPASS_STATFAIL);
-                   
-          } while ((DL_FLASHCTL_COMMAND_STATUS) gCmdStatus != (DL_FLASHCTL_COMMAND_STATUS_PASSED) &&
-                  (DL_FLASHCTL_COMMAND_STATUS) gCmdStatus != (DL_FLASHCTL_COMMAND_STATUS_FAILED));        
-          
-         
-   if (gCmdStatus == DL_FLASHCTL_COMMAND_STATUS_FAILED)   //yes，刚写了数据，这里应该 no pass blank
-   {
-         failType = DL_FlashCTL_getFailureStatus(FLASHCTL);  
-         
-         if (failType != DL_FLASHCTL_FAIL_TYPE_VERIFY_ERROR)  //no
-             return 1; //gErrorType = ERROR_UNEXPECTED;         
-   }
 
-   //------04----------- 校验0x00001000处第一个flash word（64bit）的bank ------end--------------
 
-  
 
-   while (1) 
-   {
-         DL_GPIO_togglePins(GPIO_LEDS_PORT, GPIO_LEDS_USER_LED_1_PIN );    //led
-         delay_cycles(16000000);                                                //1s
-   }
 
 
 
